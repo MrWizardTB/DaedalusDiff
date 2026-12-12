@@ -16,6 +16,14 @@
 mod app;
 mod model;
 
+/// The brand accent (#B9BC2E): the logo, selections and highlights.
+pub const ACCENT: egui::Color32 = egui::Color32::from_rgb(185, 188, 46);
+
+/// [`ACCENT`] at `alpha` for tinted fills.
+pub fn accent_tint(alpha: u8) -> egui::Color32 {
+    egui::Color32::from_rgba_unmultiplied(185, 188, 46, alpha)
+}
+
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicI32, Ordering};

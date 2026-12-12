@@ -261,7 +261,7 @@ fn header(ui: &mut Ui, title: &str) {
     ui.horizontal(|ui| {
         ui.spacing_mut().item_spacing.x = 10.0;
         let (r, _) = ui.allocate_exact_size(vec2(26.0, 26.0), Sense::hover());
-        icons::paint(ui.painter(), r, Icon::Logo, theme::accent());
+        icons::paint(ui.painter(), r, Icon::Logo, crate::ACCENT);
         widgets::text(
             ui,
             "Daedalus Diff",
@@ -277,7 +277,7 @@ impl DiffApp {
         ui.add_space(30.0);
         ui.vertical_centered(|ui| {
             let (r, _) = ui.allocate_exact_size(vec2(64.0, 64.0), Sense::hover());
-            icons::paint(ui.painter(), r, Icon::Logo, theme::accent());
+            icons::paint(ui.painter(), r, Icon::Logo, crate::ACCENT);
             widgets::text(
                 ui,
                 "Daedalus Diff",
