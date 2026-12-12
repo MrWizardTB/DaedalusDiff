@@ -1,0 +1,30 @@
+[package]
+name = "daedalus-diff"
+version = "6.0.0-alpha.1"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT OR Apache-2.0"
+description = "Daedalus Diff: side-by-side and unified diff, folder compare and three-way merge on the Daedalus platform"
+publish = false
+
+[[bin]]
+name = "daedalus-diff"
+path = "src/main.rs"
+
+[dependencies]
+# The platform's line diff (daedalus_core::diff), theme, widgets and brand.
+# No edition feature and no grammars: Diff colours changes, not syntax.
+daedalus-core = { path = "../../IDEs/DaedalusIDEA/platform/daedalus-core" }
+daedalus-ui = { path = "../../IDEs/DaedalusIDEA/platform/daedalus-ui" }
+eframe = "0.37"
+egui = "0.37"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[profile.release]
+lto = "thin"
+strip = "symbols"
