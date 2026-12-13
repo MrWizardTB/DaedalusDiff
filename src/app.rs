@@ -6,7 +6,10 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicI32, Ordering};
 
 use daedalus_core::diff::{self, RowKind, SideBySide};
+use daedalus_core::edition::Dirs;
+use daedalus_core::updates::AutoUpdate;
 use daedalus_ui::icons::{self, Icon};
+use daedalus_ui::widgets::UpdateAction;
 use daedalus_ui::{theme, widgets};
 use egui::text::{LayoutJob, TextFormat};
 use egui::{Color32, Key, KeyboardShortcut, Modifiers, RichText, ScrollArea, Sense, Ui, vec2};
@@ -53,7 +56,12 @@ enum View {
     Merge(Box<MergeView>),
 }
 
+/// Diff's settings and cache folders (the update check's stamp and setting).
+const DIR_NAME: &str = "daedalus-diff";
+
 pub struct DiffApp {
+    /// Automatic updates (daily check at startup, install on click).
+    updates: Option<AutoUpdate>,
     view: View,
     /// The folder comparison a file view was opened from.
     back: Option<FoldersView>,
@@ -73,7 +81,14 @@ fn read_text(p: &Path) -> Result<String, String> {
 impl DiffApp {
     pub fn new(ctx: &egui::Context, launch: Launch, exit: Arc<AtomicI32>) -> Self {
         theme::install(ctx);
+        let updates = Dirs::resolve(DIR_NAME, &|k| std::env::var_os(k)).map(|d| {
+            let repaint = ctx.clone();
+            AutoUpdate::for_app("diff", env!("CARGO_PKG_VERSION"), &d, move || {
+                repaint.request_repaint()
+            })
+        });
         let mut app = Self {
+            updates,
             view: View::Start,
             back: None,
             form: Default::default(),
@@ -795,6 +810,21 @@ impl eframe::App for DiffApp {
                 ui.horizontal(|ui| {
                     header(ui, &title);
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if let Some(up) = &mut self.updates {
+                            ui.menu_button("⋯", |ui| {
+                                if ui.button("Check for Updates…").clicked() {
+                                    up.check_now();
+                                    ui.close();
+                                }
+                                let mut auto = up.auto();
+                                if ui
+                                    .checkbox(&mut auto, "Check for updates at startup")
+                                    .changed()
+                                {
+                                    up.set_auto(auto);
+                                }
+                            });
+                        }
                         if !matches!(self.view, View::Start)
                             && ui.button("New comparison").clicked()
                         {
@@ -805,6 +835,24 @@ impl eframe::App for DiffApp {
                     });
                 });
             });
+        if let Some(up) = &mut self.updates {
+            up.poll();
+            if up.should_show() {
+                let mut action = None;
+                egui::Panel::top("diff_update").show(ui, |ui| {
+                    action = widgets::update_bar(ui, up.state());
+                });
+                match action {
+                    Some(UpdateAction::Install) => up.install(),
+                    Some(UpdateAction::Dismiss) => up.dismiss(),
+                    Some(UpdateAction::Restart) => match up.restart() {
+                        Ok(()) => ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close),
+                        Err(e) => self.message = Some((e, true)),
+                    },
+                    None => {}
+                }
+            }
+        }
         if let Some((m, err)) = &self.message {
             let (m, err) = (m.clone(), *err);
             egui::Panel::bottom("diff_status")
